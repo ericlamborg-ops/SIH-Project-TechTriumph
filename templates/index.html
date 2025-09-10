@@ -3,144 +3,108 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>🚄 AI Train Signal Dashboard (Live)</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚄 AI Train Signal Dashboard</title>
 
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.6.1/socket.io.min.js"></script>
 
     <style>
         body {
-            font-family: 'Arial', sans-serif;
-            background-color: #000;
-            color: #fff;
-            padding: 20px;
-            text-align: center;
-            transition: background-color 0.5s, color 0.5s;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            background-position: center;
+            background-size: cover;
+            opacity: 1;
         }
 
-        body.light-mode {
-            background-color: #f0f0f0;
-            color: #000;
-        }
-
-        h1 {
-            color: #00FFD1;
-            margin-bottom: 20px;
-        }
-
-        .toggle-button {
-            position: absolute;
-            top: 20px;
-            right: 20px;
-            background: #444;
-            color: #fff;
-            border: none;
-            padding: 10px;
-            font-size: 16px;
-            cursor: pointer;
-            border-radius: 5px;
-        }
-
-        .card {
-            background: #1a1a1a;
-            border-radius: 10px;
-            max-width: 700px;
-            margin: auto;
-            padding: 20px;
-            margin-bottom: 20px;
-            box-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
-        }
-
-        body.light-mode .card {
-            background: #fff;
-            color: #000;
-            box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
-        }
-
-        .data-row {
-            font-size: 20px;
-            margin: 12px 0;
-        }
-
-        .signal {
-            font-size: 48px;
-            margin: 20px 0;
-        }
-
-        .reason {
-            font-style: italic;
-            color: #bbbbbb;
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('e45cf370-74e2-4830-8756-6c198bbd34c1.png') no-repeat center;
+            background-size: cover;
+            opacity: 0.05;
+            z-index: -1;
         }
 
         .light {
-            display: inline-block;
-            width: 40px;
-            height: 40px;
+            width: 60px;
+            height: 60px;
             border-radius: 50%;
-            margin: 0 15px;
-        }
-
-        .red-light {
-            background-color: #550000;
+            transition: background-color 0.5s ease, box-shadow 0.5s ease;
         }
 
         .red-light.active {
-            background-color: #FF0000;
-        }
-
-        .green-light {
-            background-color: #004400;
+            background-color: #FF3B3B;
+            box-shadow: 0 0 20px #FF3B3B;
         }
 
         .green-light.active {
-            background-color: #00FF00;
+            background-color: #3BFF65;
+            box-shadow: 0 0 20px #3BFF65;
         }
 
-        canvas {
-            margin-top: 20px;
-            background: #222;
-            border-radius: 10px;
+        .alert-box {
+            animation: fadeIn 1s ease forwards;
         }
 
-        body.light-mode canvas {
-            background: #ddd;
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .hover-zoom {
+            transition: transform 0.3s ease;
+        }
+
+        .hover-zoom:hover {
+            transform: scale(1.1);
         }
     </style>
 </head>
 
-<body>
+<body class="bg-gray-900 text-white min-h-screen flex flex-col items-center p-6">
 
-    <button class="toggle-button" onclick="toggleTheme()">🌙 / ☀️</button>
+    <button class="toggle-mode bg-blue-600 text-white px-4 py-2 rounded-lg mt-4 hover:bg-blue-500 transition"
+        onclick="toggleTheme()">
+        🌙 / ☀️ Toggle Theme
+    </button>
 
-    <h1>🚄 AI-Based Train Signal Control Dashboard (Live)</h1>
+    <h1 class="text-3xl font-bold mt-6 hover-zoom">🚄 AI Train Signal Control Dashboard</h1>
 
-    <div class="card">
-        <div class="data-row"><b>🕒 Current Time:</b> <span id="real_time">--:--:--</span></div>
-        <div class="data-row"><b>🚉 Train Present:</b> <span id="train_present">--</span></div>
-        <div class="data-row"><b>⏱️ Headway (s):</b> <span id="headway">--</span></div>
-        <div class="data-row"><b>💨 Speed (kmph):</b> <span id="speed">--</span></div>
-        <div class="data-row"><b>🎯 Train Priority:</b> <span id="priority">--</span></div>
-        <div class="data-row"><b>⏳ Historic Delay (min):</b> <span id="hist_delay">--</span></div>
-        <div class="data-row"><b>📊 Peak Hour:</b> <span id="is_peak">--</span></div>
-        <div class="data-row"><b>🔢 Predicted TTC (sec):</b> <span id="pred_ttc">--</span></div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8 w-full max-w-4xl">
 
-        <div class="signal">
-            🚦 Signal Status:<br><br>
-            <div class="light red-light" id="redLight"></div>
-            <div class="light green-light" id="greenLight"></div>
+        <div class="card bg-gray-800 rounded-xl p-6 shadow-lg">
+            <p class="text-xl font-semibold hover-zoom">🕒 Current Time: <span id="real_time">--:--:--</span></p>
+            <p class="text-xl mt-4 hover-zoom">🚉 Train Present: <span id="train_present">--</span></p>
+            <p class="text-xl mt-4 hover-zoom">⏱️ Headway (s): <span id="headway">--</span></p>
+            <p class="text-xl mt-4 hover-zoom">💨 Speed (kmph): <span id="speed">--</span></p>
+            <p class="text-xl mt-4 hover-zoom">🎯 Priority: <span id="priority">--</span></p>
+            <p class="text-xl mt-4 hover-zoom">⏳ Historic Delay (min): <span id="hist_delay">--</span></p>
+            <p class="text-xl mt-4 hover-zoom">📊 Peak Hour: <span id="is_peak">--</span></p>
+            <p class="text-xl mt-4 hover-zoom">🔢 Predicted TTC (sec): <span id="pred_ttc">--</span></p>
+
+            <div class="flex items-center justify-center mt-6">
+                <div id="redLight" class="light red-light"></div>
+                <div id="greenLight" class="light green-light"></div>
+            </div>
+
+            <p class="text-lg mt-4 hover-zoom">Reason: <span id="reason">--</span></p>
+
+            <div id="alert" class="alert-box text-yellow-400 text-lg font-semibold mt-4">No alerts</div>
         </div>
 
-        <div class="reason">Reason: <span id="reason">--</span></div>
-    </div>
+        <div class="card bg-gray-800 rounded-xl p-6 shadow-lg">
+            <h2 class="text-2xl font-semibold mb-4 hover-zoom">📈 Time To Clear (TTC) Trend</h2>
+            <canvas id="ttcChart" width="400" height="300"></canvas>
+        </div>
 
-<div class="data-row" style="color: orange; font-weight: bold;">
-    ⚠️ Alert: <span id="alert">No alerts</span>
-</div>
-
-    <div class="card">
-        <h2>📈 Predicted Time To Clear (TTC) - Last 10 Updates</h2>
-        <canvas id="ttcChart" width="600" height="300"></canvas>
     </div>
 
     <script>
@@ -156,7 +120,7 @@
                 label: 'Predicted TTC (sec)',
                 data: dataValues,
                 fill: false,
-                borderColor: '#00FF00',
+                borderColor: '#3BFF65',
                 tension: 0.1
             }]
         };
@@ -166,15 +130,50 @@
             data: chartData,
             options: {
                 responsive: true,
+                plugins: {
+                    legend: {
+                        labels: { color: '#fff' }
+                    }
+                },
                 scales: {
-                    y: { beginAtZero: true }
+                    x: { grid: { color: '#444' }, ticks: { color: '#fff' } },
+                    y: { beginAtZero: true, grid: { color: '#444' }, ticks: { color: '#fff' } }
                 }
             }
         };
 
         const ttcChart = new Chart(ctx, config);
 
-        socket.on('new_data', function(data) {
+        function updateCardBackgrounds() {
+            document.querySelectorAll('.card').forEach(card => {
+                if (document.body.classList.contains('bg-white')) {
+                    card.classList.remove('bg-gray-800');
+                    card.classList.add('bg-gray-100');
+                } else {
+                    card.classList.remove('bg-gray-100');
+                    card.classList.add('bg-gray-800');
+                }
+            });
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('bg-white');
+            document.body.classList.toggle('text-black');
+            updateCardBackgrounds();
+
+            if (document.body.classList.contains('bg-white')) {
+                ttcChart.options.scales.x.grid.color = '#000';
+                ttcChart.options.scales.y.grid.color = '#000';
+                ttcChart.options.plugins.legend.labels.color = '#000';
+            } else {
+                ttcChart.options.scales.x.grid.color = '#444';
+                ttcChart.options.scales.y.grid.color = '#444';
+                ttcChart.options.plugins.legend.labels.color = '#fff';
+            }
+            ttcChart.update();
+        }
+
+        socket.on('new_data', function (data) {
             document.getElementById('real_time').innerText = data.real_time;
             document.getElementById('train_present').innerText = data.train_present;
             document.getElementById('headway').innerText = data.headway;
@@ -184,10 +183,10 @@
             document.getElementById('is_peak').innerText = data.is_peak;
             document.getElementById('pred_ttc').innerText = data.pred_ttc;
             document.getElementById('reason').innerText = data.reason;
-            document.getElementById('alert').innerText = data.alert;
+            document.getElementById('alert').innerText = data.alert || "No alerts";
+
             document.getElementById('redLight').classList.remove('active');
             document.getElementById('greenLight').classList.remove('active');
-            document.getElementById('alert').innerText = data.alert || "No alerts";
 
             if (data.decision === '🟥') {
                 document.getElementById('redLight').classList.add('active');
@@ -199,15 +198,13 @@
             ttcChart.data.datasets[0].data.push(data.pred_ttc);
             ttcChart.update();
         });
-
-        function toggleTheme() {
-            document.body.classList.toggle('light-mode');
-        }
     </script>
 
 </body>
 
 </html>
+
+
 
 
 
